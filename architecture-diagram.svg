@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820">
+  <style>
+    .title { font: 700 28px Arial, sans-serif; fill: #16324f; }
+    .label { font: 700 16px Arial, sans-serif; fill: #16324f; }
+    .text { font: 13px Arial, sans-serif; fill: #16324f; }
+    .box { fill: #f7fbff; stroke: #2d6a8e; stroke-width: 2; rx: 12; ry: 12; }
+    .accent { fill: #e4f1fb; stroke: #2d6a8e; stroke-width: 2; rx: 12; ry: 12; }
+    .data { fill: #eef8ea; stroke: #4f8a3c; stroke-width: 2; rx: 12; ry: 12; }
+    .ops { fill: #fff4e5; stroke: #c27a17; stroke-width: 2; rx: 12; ry: 12; }
+    .arrow { stroke: #355c7d; stroke-width: 3; fill: none; marker-end: url(#arrowhead); }
+  </style>
+
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#355c7d"/>
+    </marker>
+  </defs>
+
+  <text x="520" y="45" class="title">PulsePass Architecture</text>
+
+  <rect x="40" y="120" width="180" height="80" class="box"/>
+  <text x="80" y="155" class="label">Customer Website</text>
+  <text x="88" y="180" class="text">Browse and buy tickets</text>
+
+  <rect x="40" y="260" width="180" height="80" class="box"/>
+  <text x="78" y="295" class="label">Admin Dashboard</text>
+  <text x="65" y="320" class="text">Manage events and users</text>
+
+  <rect x="290" y="190" width="220" height="90" class="accent"/>
+  <text x="340" y="225" class="label">CloudFront + WAF</text>
+  <text x="334" y="250" class="text">Fast delivery and protection</text>
+
+  <rect x="580" y="190" width="180" height="90" class="accent"/>
+  <text x="615" y="225" class="label">API Gateway</text>
+  <text x="623" y="250" class="text">Main entry point</text>
+
+  <rect x="830" y="70" width="180" height="90" class="accent"/>
+  <text x="876" y="105" class="label">Cognito</text>
+  <text x="854" y="130" class="text">Login and user roles</text>
+
+  <rect x="830" y="190" width="220" height="85" class="box"/>
+  <text x="882" y="223" class="label">Catalog Service</text>
+  <text x="872" y="247" class="text">Shows events and details</text>
+
+  <rect x="830" y="305" width="220" height="85" class="box"/>
+  <text x="889" y="338" class="label">Order Service</text>
+  <text x="868" y="362" class="text">Handles checkout flow</text>
+
+  <rect x="830" y="420" width="220" height="85" class="box"/>
+  <text x="875" y="453" class="label">Inventory Service</text>
+  <text x="854" y="477" class="text">Controls ticket stock</text>
+
+  <rect x="1120" y="170" width="210" height="90" class="data"/>
+  <text x="1157" y="205" class="label">PostgreSQL</text>
+  <text x="1147" y="230" class="text">Users, events, orders</text>
+
+  <rect x="1120" y="290" width="210" height="90" class="data"/>
+  <text x="1188" y="325" class="label">Redis</text>
+  <text x="1146" y="350" class="text">Cache and ticket locks</text>
+
+  <rect x="1120" y="410" width="210" height="90" class="data"/>
+  <text x="1198" y="445" class="label">S3</text>
+  <text x="1145" y="470" class="text">Images and ticket files</text>
+
+  <rect x="580" y="500" width="180" height="90" class="ops"/>
+  <text x="616" y="535" class="label">EventBridge</text>
+  <text x="601" y="560" class="text">Service events</text>
+
+  <rect x="830" y="540" width="180" height="90" class="ops"/>
+  <text x="898" y="575" class="label">SQS</text>
+  <text x="864" y="600" class="text">Background jobs</text>
+
+  <rect x="1080" y="560" width="230" height="90" class="ops"/>
+  <text x="1116" y="595" class="label">Notification Worker</text>
+  <text x="1112" y="620" class="text">Sends confirmation emails</text>
+
+  <rect x="1080" y="690" width="230" height="75" class="ops"/>
+  <text x="1160" y="730" class="label">Email</text>
+
+  <rect x="290" y="500" width="220" height="90" class="ops"/>
+  <text x="342" y="535" class="label">CloudWatch</text>
+  <text x="326" y="560" class="text">Logs, metrics, alerts</text>
+
+  <path d="M220 160 L290 220" class="arrow"/>
+  <path d="M220 300 L290 250" class="arrow"/>
+  <path d="M510 235 L580 235" class="arrow"/>
+  <path d="M760 210 L830 130" class="arrow"/>
+  <path d="M760 235 L830 235" class="arrow"/>
+  <path d="M760 245 L830 345" class="arrow"/>
+  <path d="M760 255 L830 460" class="arrow"/>
+
+  <path d="M1050 230 L1120 215" class="arrow"/>
+  <path d="M1050 345 L1120 215" class="arrow"/>
+  <path d="M1050 345 L1120 335" class="arrow"/>
+  <path d="M1050 460 L1120 335" class="arrow"/>
+  <path d="M1050 460 L1120 455" class="arrow"/>
+
+  <path d="M670 280 L670 500" class="arrow"/>
+  <path d="M760 545 L830 585" class="arrow"/>
+  <path d="M1010 585 L1080 605" class="arrow"/>
+  <path d="M1195 650 L1195 690" class="arrow"/>
+
+  <path d="M400 280 L400 500" class="arrow"/>
+</svg>

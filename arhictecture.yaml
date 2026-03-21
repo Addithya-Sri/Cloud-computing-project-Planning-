@@ -1,0 +1,145 @@
+architecture:
+  project_name: PulsePass
+  description: >
+    A cloud-based ticket booking platform for events. Customers buy tickets,
+    organizers manage events, and admins monitor the whole system.
+
+  users:
+    - customer
+    - organizer
+    - admin
+
+  frontends:
+    - name: customer website
+      purpose: browse events and buy tickets
+    - name: admin dashboard
+      purpose: manage events, users, and reports
+
+  cloud_provider:
+    name: AWS
+    reason: simple managed services, good scaling support, strong security tools
+
+  simple_flow:
+    - customer or organizer opens a web app
+    - request goes through CloudFront and WAF
+    - request reaches API Gateway
+    - user signs in using Cognito
+    - API sends work to backend services
+    - services store data in PostgreSQL
+    - background jobs go through EventBridge and SQS
+    - notification service sends emails
+
+  main_components:
+    - name: CloudFront
+      purpose: fast delivery of frontend content
+    - name: WAF
+      purpose: protect against unwanted or harmful traffic
+    - name: API Gateway
+      purpose: main entry point for frontend requests
+    - name: Cognito
+      purpose: login, signup, and role-based access
+    - name: Catalog Service
+      purpose: show events and event details
+    - name: Order Service
+      purpose: create orders and manage checkout
+    - name: Inventory Service
+      purpose: control ticket stock and avoid overselling
+    - name: PostgreSQL
+      purpose: store users, events, and orders
+    - name: Redis
+      purpose: speed up hot data and temporary ticket reservations
+    - name: EventBridge
+      purpose: send events between services
+    - name: SQS
+      purpose: queue background work
+    - name: Notification Worker
+      purpose: send confirmation emails and reminders
+    - name: S3
+      purpose: store images, ticket files, and static assets
+    - name: CloudWatch
+      purpose: logs, metrics, and alerts
+
+  key_services:
+    frontend_layer:
+      - customer website
+      - admin dashboard
+    security_layer:
+      - WAF
+      - Cognito
+    application_layer:
+      - Catalog Service
+      - Order Service
+      - Inventory Service
+      - Notification Worker
+    data_layer:
+      - PostgreSQL
+      - Redis
+      - S3
+    messaging_layer:
+      - EventBridge
+      - SQS
+    monitoring_layer:
+      - CloudWatch
+
+  user_roles:
+    customer:
+      can:
+        - sign up and sign in
+        - browse events
+        - buy tickets
+        - view orders
+    organizer:
+      can:
+        - create events
+        - update ticket stock
+        - view sales reports
+    admin:
+      can:
+        - manage users
+        - monitor the platform
+        - review logs and issues
+
+  ticket_booking_flow:
+    step_1: customer opens customer website
+    step_2: website sends request through CloudFront and API Gateway
+    step_3: customer signs in with Cognito
+    step_4: Order Service creates the order
+    step_5: Inventory Service reserves the ticket
+    step_6: order data is stored in PostgreSQL
+    step_7: EventBridge and SQS trigger background tasks
+    step_8: Notification Worker sends confirmation email
+
+  scaling:
+    - frontend scales with CDN caching
+    - backend services scale horizontally
+    - queue workers scale when background jobs increase
+    - Redis reduces load on the database during peak traffic
+
+  security:
+    - role-based access with Cognito
+    - least-privilege permissions
+    - HTTPS for all traffic
+    - WAF for common attack protection
+    - secrets stored securely
+
+  monitoring:
+    - request latency
+    - error rate
+    - database load
+    - queue backlog
+    - failed payments or failed notifications
+
+  ascii_diagram: |
+    [Customer Website] ----\
+                            > [CloudFront + WAF] -> [API Gateway] -> [Cognito]
+    [Admin Dashboard] -----/                             |
+                                                         +-> [Catalog Service] -> [PostgreSQL]
+                                                         +-> [Order Service] -> [PostgreSQL]
+                                                         |                     -> [Redis]
+                                                         +-> [Inventory Service] -> [PostgreSQL]
+                                                         |                        -> [Redis]
+                                                         +-> [EventBridge] -> [SQS] -> [Notification Worker] -> [Email]
+                                                         +-> [S3]
+                                                         +-> [CloudWatch]
+
+  image_file: architecture-diagram.svg
