@@ -1,0 +1,218 @@
+project:
+  name: PulsePass Lite
+  type: low-cost cloud computing student project
+  idea: >
+    A simple event RSVP and QR check-in platform for campus events. Students can
+    sign in, register for free events, and show a QR code at entry. Organizers
+    can create events and see registrations. Admins can monitor the system.
+  reason_for_choice:
+    - cheaper than a full ticketing and payment platform
+    - still shows cloud concepts such as scaling, IAM, monitoring, and serverless architecture
+    - easier to finish on time as a student project
+
+goals:
+  main_goal: build a working cloud-native app with low monthly cost
+  budget_goal_usd:
+    target: 0-5
+    safe_limit: 10
+  success_criteria:
+    - users can sign up and sign in
+    - users can view events and reserve a spot
+    - organizers can create and manage events
+    - admins can view system activity
+    - infrastructure is deployed with Terraform
+    - monitoring and logs are available
+
+recommended_stack:
+  cloud_provider: AWS
+  frontend:
+    service: S3 static website with optional CloudFront
+    reason: low cost and simple deployment
+  authentication:
+    service: Cognito
+    reason: managed login and roles without building auth from scratch
+  api:
+    service: API Gateway HTTP API
+    reason: low-cost API entry point for Lambda
+  backend:
+    service: Lambda
+    reason: no always-on server cost
+  database:
+    service: DynamoDB
+    reason: serverless database, good fit for a student workload
+  file_storage:
+    service: S3
+    reason: store QR images, event banners, and exports
+  monitoring:
+    service: CloudWatch
+    reason: logs, metrics, and alarms in one place
+  optional_async:
+    service: SQS
+    reason: can be added for background jobs only if needed
+
+architecture_summary:
+  users:
+    - student_user
+    - organizer
+    - admin
+  flow:
+    - user opens static frontend
+    - user signs in with Cognito
+    - frontend calls API Gateway
+    - API Gateway triggers Lambda functions
+    - Lambda reads and writes data in DynamoDB
+    - QR code or registration data is stored in S3 if needed
+    - CloudWatch collects logs and metrics
+  services:
+    - frontend_app
+    - auth_service
+    - event_service
+    - registration_service
+    - admin_service
+    - monitoring_service
+
+features:
+  must_have:
+    - sign up and sign in
+    - role-based access for student, organizer, and admin
+    - event list page
+    - event creation page for organizer
+    - registration button for users
+    - admin dashboard with registration count
+    - Terraform deployment
+    - logging and monitoring
+  nice_to_have:
+    - QR code generation
+    - downloadable registration pass
+    - email confirmation
+    - event image upload
+
+cost_saving_rules:
+  - use only one AWS region
+  - keep only one environment named dev
+  - do not use ECS, Fargate, RDS, or Redis
+  - do not integrate real payments
+  - keep images small and storage low
+  - delete unused test resources quickly
+  - add budget alerts before building
+  - use free-tier-friendly services first
+
+implementation_plan:
+  phase_1_setup:
+    goal: prepare cloud account and project foundation
+    tasks:
+      - create AWS account or student account
+      - enable billing alerts at 1 USD, 5 USD, and 10 USD
+      - create Git repository
+      - set up Terraform folder structure
+      - choose one AWS region
+  phase_2_auth_and_roles:
+    goal: enable login and access control
+    tasks:
+      - create Cognito user pool
+      - define roles for user, organizer, and admin
+      - connect frontend login flow
+      - protect admin pages
+  phase_3_core_backend:
+    goal: build the main app features
+    tasks:
+      - create API Gateway routes
+      - create Lambda functions for events and registrations
+      - create DynamoDB tables
+      - connect frontend to backend APIs
+  phase_4_admin_and_monitoring:
+    goal: make the platform observable and demo-ready
+    tasks:
+      - build organizer dashboard
+      - build admin metrics page
+      - enable CloudWatch logs and alarms
+      - add error handling and validation
+  phase_5_testing_and_demo:
+    goal: finalize for presentation
+    tasks:
+      - test all main user flows
+      - run a small load test
+      - capture screenshots and architecture diagram
+      - prepare cost explanation and migration notes
+
+week_by_week_plan:
+  week_1:
+    focus: idea finalization and account setup
+    output:
+      - final project name
+      - budget alerts
+      - Terraform base files
+  week_2:
+    focus: frontend skeleton and Cognito login
+    output:
+      - login page
+      - protected routes
+      - user roles working
+  week_3:
+    focus: events API and DynamoDB
+    output:
+      - create event
+      - list events
+      - register for event
+  week_4:
+    focus: organizer and admin dashboard
+    output:
+      - event management page
+      - registration statistics
+  week_5:
+    focus: monitoring and polish
+    output:
+      - CloudWatch logs
+      - alarms
+      - cleaner UI
+  week_6:
+    focus: testing and presentation
+    output:
+      - demo script
+      - architecture image
+      - cost explanation
+
+estimated_cost:
+  note: these are rough planning estimates, not guaranteed charges
+  demo_month:
+    expected_range_usd: 0-5
+    depends_on:
+      - number of API requests
+      - storage usage
+      - whether CloudFront is enabled
+  busy_demo_month:
+    expected_range_usd: 5-10
+    depends_on:
+      - higher traffic during testing
+      - many image uploads
+      - extra logging volume
+
+load_testing_plan:
+  tool: k6
+  goal:
+    - show the system can handle normal student project traffic
+    - prove that serverless architecture scales without always-on servers
+  small_test_case:
+    virtual_users: 20-50
+    duration: 2-5 minutes
+    measure:
+      - response time
+      - failed requests
+      - Lambda behavior
+
+risks_and_controls:
+  - risk: cost increases because of unnecessary services
+    control: stay with Lambda, DynamoDB, S3, Cognito, and API Gateway only
+  - risk: project becomes too large
+    control: keep payments and advanced analytics out of scope
+  - risk: time runs out before demo
+    control: finish must-have features before starting nice-to-have features
+
+final_deliverables:
+  - project idea
+  - architecture file
+  - Terraform setup
+  - working demo app
+  - load test summary
+  - monitoring screenshots
+  - short cost analysis
