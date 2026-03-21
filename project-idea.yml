@@ -1,0 +1,354 @@
+project:
+  name: PulsePass
+  tagline: Cloud-native ticketing platform for campus events and pop-up experiences
+  summary: >
+    PulsePass is a web platform where organizers can create events, publish ticket
+    sales, and monitor live demand, while customers can browse events, buy tickets,
+    and receive digital confirmations. The idea fits cloud computing well because
+    traffic is highly bursty: a new event drop can create sudden spikes, while the
+    platform stays nearly idle between launches.
+  problem:
+    - Small event teams often use fragmented tools for registration, payments, and communication.
+    - Traffic spikes during ticket drops can overload traditional single-server systems.
+    - Admins need live visibility into sales, attendance, and failed orders.
+  target_users:
+    - Customers buying tickets for events
+    - Event organizers managing events, capacity, and promotions
+    - Platform admins supervising health, fraud checks, and support operations
+
+roles:
+  - name: customer
+    permissions:
+      - sign up and sign in
+      - browse events
+      - buy tickets
+      - view orders
+      - download QR tickets
+  - name: organizer
+    permissions:
+      - create and edit events
+      - manage ticket inventory
+      - view sales dashboards
+      - trigger announcements
+  - name: admin
+    permissions:
+      - manage users and roles
+      - view audit logs
+      - inspect system health
+      - handle refunds and abuse reports
+
+user_interfaces:
+  - name: customer_web_app
+    type: web
+    hosting: static site behind CDN
+    purpose: ticket discovery, checkout, account, and ticket wallet
+  - name: organizer_admin_dashboard
+    type: web
+    hosting: static site behind CDN
+    purpose: event management, reporting, and moderation
+
+cloud_provider:
+  primary:
+    name: AWS
+    justification:
+      - Strong managed services for identity, databases, messaging, storage, and monitoring
+      - Good fit for bursty workloads through autoscaling containers and serverless integrations
+      - Mature IAM and observability tooling reduce operational risk for a student team
+  alternative:
+    name: Google Cloud
+    reason: Clear service equivalents exist for containers, identity, databases, and monitoring
+
+architecture:
+  style:
+    - microservice-oriented
+    - event-driven for asynchronous tasks
+    - managed services first, containers for business logic
+  container_platform:
+    service: ECS Fargate
+    reason: >
+      Reduces cluster maintenance while still allowing us to package custom business
+      services in containers.
+  components:
+    - name: customer_frontend
+      type: static web app
+      service: S3 + CloudFront
+      responsibility: browse events, checkout, account, ticket wallet
+    - name: admin_frontend
+      type: static web app
+      service: S3 + CloudFront
+      responsibility: organizer and admin dashboard
+    - name: edge_security
+      type: edge
+      service: CloudFront + AWS WAF
+      responsibility: caching, TLS termination, bot filtering, and request protection
+    - name: api_layer
+      type: API entry point
+      service: API Gateway
+      responsibility: route authenticated requests to backend services
+    - name: identity
+      type: managed identity
+      service: Amazon Cognito
+      responsibility: sign up, sign in, JWT issuance, role claims
+    - name: catalog_service
+      type: containerized service
+      service: ECS Fargate
+      responsibility: event catalog, pricing rules, event details
+    - name: order_service
+      type: containerized service
+      service: ECS Fargate
+      responsibility: checkout, reservations, order lifecycle
+    - name: inventory_service
+      type: containerized service
+      service: ECS Fargate
+      responsibility: ticket allocation, stock locks, oversell prevention
+    - name: payment_webhook_service
+      type: containerized service
+      service: ECS Fargate
+      responsibility: receive payment confirmations and reconcile order status
+    - name: notification_worker
+      type: asynchronous worker
+      service: ECS Fargate
+      responsibility: send confirmation emails and reminders
+    - name: relational_database
+      type: managed database
+      service: Amazon RDS for PostgreSQL
+      responsibility: users, events, orders, payments, audit metadata
+    - name: cache
+      type: managed cache
+      service: ElastiCache for Redis
+      responsibility: hot event pages, ticket availability, short-lived reservations
+    - name: queue
+      type: managed queue
+      service: Amazon SQS
+      responsibility: decouple notifications and background jobs
+    - name: event_bus
+      type: managed event routing
+      service: Amazon EventBridge
+      responsibility: publish order-created, payment-confirmed, and refund events
+    - name: object_storage
+      type: managed storage
+      service: Amazon S3
+      responsibility: ticket PDFs, event images, exports, and static assets
+    - name: email_delivery
+      type: managed messaging
+      service: Amazon SES
+      responsibility: order confirmations, password resets, organizer messages
+    - name: observability
+      type: monitoring stack
+      service: CloudWatch + X-Ray
+      responsibility: metrics, logs, traces, dashboards, alarms
+  diagram: |
+    Customers ----------> Customer Web App --------\
+                                                   \
+    Organizers/Admins --> Admin Dashboard ----------> CloudFront + WAF --> API Gateway --> Cognito
+                                                                              |
+                                                                              +--> Catalog Service ----> RDS
+                                                                              |
+                                                                              +--> Order Service ------> RDS
+                                                                              |          |
+                                                                              |          +--> Redis
+                                                                              |          +--> EventBridge
+                                                                              |
+                                                                              +--> Inventory Service --> RDS
+                                                                              |          |
+                                                                              |          +--> Redis
+                                                                              |
+                                                                              +--> Payment Webhook ---> RDS
+                                                                                         |
+                                                                                         +--> EventBridge --> SQS --> Notification Worker --> SES
+                                                                                         |
+                                                                                         +--> S3
+  main_request_flows:
+    - name: sign_in
+      steps:
+        - user authenticates with Cognito
+        - frontend receives JWT with role claims
+        - API Gateway forwards authorized requests to services
+    - name: buy_ticket
+      steps:
+        - customer selects event in customer web app
+        - order service creates reservation and temporary stock lock in Redis
+        - payment provider confirms payment through webhook
+        - order service stores final order in PostgreSQL
+        - EventBridge publishes payment-confirmed event
+        - notification worker sends ticket email and stores assets in S3
+    - name: admin_updates_event
+      steps:
+        - organizer uses admin dashboard
+        - catalog service updates event metadata
+        - cache entries are refreshed for active event pages
+
+build_vs_managed:
+  - component: identity and authentication
+    decision: managed
+    choice: Cognito
+    reasoning: Security-sensitive functionality is better delegated to a managed identity service.
+  - component: business APIs
+    decision: build
+    choice: custom services in containers
+    reasoning: Event rules, reservation logic, and ticket workflows are core product differentiators.
+  - component: relational_database
+    decision: managed
+    choice: RDS PostgreSQL
+    reasoning: We want backups, patching support, and durability without running our own database cluster.
+  - component: queue and event routing
+    decision: managed
+    choice: SQS and EventBridge
+    reasoning: Reliable messaging is critical but not part of the product's unique value.
+  - component: frontend hosting
+    decision: managed
+    choice: S3 and CloudFront
+    reasoning: Cheap, simple, globally cacheable, and easy to automate.
+  - component: observability
+    decision: managed
+    choice: CloudWatch and X-Ray
+    reasoning: Fastest route to actionable monitoring without self-hosting a logging stack.
+
+security:
+  principles:
+    - least privilege IAM roles for each service
+    - zero trust between components
+    - short-lived tokens for clients
+    - encryption in transit and at rest
+  controls:
+    - Cognito user pools with role-based access
+    - API authorization with JWT validation and role checks
+    - private networking for backend services and database access
+    - WAF rules for common web attacks and rate limiting
+    - secrets stored in AWS Secrets Manager or Parameter Store
+    - audit logging for admin actions
+
+infrastructure_as_code:
+  tool: Terraform
+  scope:
+    - networking
+    - IAM roles and policies
+    - Cognito
+    - ECS services and task definitions
+    - API Gateway routes
+    - RDS, Redis, SQS, EventBridge, S3, SES
+    - dashboards and alarms
+  delivery:
+    - GitHub Actions validates Terraform and application builds
+    - pull requests run formatting and plan checks
+    - main branch can deploy dev and staging environments
+
+scalability_and_load_testing:
+  scaling_strategy:
+    - frontends scale through CDN caching
+    - API and container services scale horizontally based on CPU, memory, and request count
+    - queue-based workers scale on message backlog
+    - Redis reduces pressure on PostgreSQL during ticket drops
+  peak_scenarios:
+    - event launch with thousands of users arriving in a short time window
+    - popular event causing repeated refreshes on availability pages
+    - sudden spike in webhook callbacks after payment confirmations
+  load_test_plan:
+    tool: k6
+    goals:
+      - maintain acceptable checkout latency under burst traffic
+      - verify autoscaling actions trigger correctly
+      - confirm no overselling when many users buy the last tickets
+    metrics:
+      - p50, p95, and p99 response times
+      - error rate
+      - queue depth
+      - container count during scaling
+      - database CPU and connection saturation
+
+monitoring_and_observability:
+  signals:
+    - request latency
+    - error rate
+    - saturation of CPU, memory, DB connections, and queue backlog
+    - order completion rate
+    - payment webhook failures
+  implementation:
+    - structured logs with request and order IDs
+    - dashboards per service and per business flow
+    - alarms for checkout failures, queue backlog, and unhealthy containers
+    - distributed tracing across API, order, inventory, and payment services
+
+pricing:
+  note: >
+    Exact prices should be calculated with the cloud provider calculator during
+    implementation. For kickoff, we define the workload model and cost drivers.
+  scenarios:
+    - name: idle
+      assumptions:
+        - low traffic outside campaign periods
+        - minimum running backend capacity
+        - small managed database instance
+      main_cost_drivers:
+        - database base cost
+        - cache base cost
+        - container minimum capacity
+        - storage, CDN, and monitoring
+    - name: normal_week
+      assumptions:
+        - steady browsing traffic
+        - moderate daily orders
+        - routine email notifications
+      main_cost_drivers:
+        - API requests
+        - container runtime
+        - database IO
+        - CDN egress
+    - name: event_drop_peak
+      assumptions:
+        - sharp burst of concurrent users
+        - high checkout volume
+        - short-term autoscaling across APIs and workers
+      main_cost_drivers:
+        - autoscaled container hours
+        - Redis usage
+        - write-heavy database load
+        - outgoing traffic and notification volume
+  pricing_method:
+    - estimate monthly requests, active users, and orders for each scenario
+    - map each workload to provider calculator outputs
+    - divide monthly cost by monthly active users and completed orders
+
+migration_to_other_provider:
+  target_provider: Google Cloud
+  expected_changes:
+    - Cognito to Identity Platform
+    - ECS Fargate services to Cloud Run or GKE Autopilot
+    - API Gateway remains Google API Gateway or external HTTPS load balancing
+    - RDS PostgreSQL to Cloud SQL for PostgreSQL
+    - ElastiCache Redis to Memorystore for Redis
+    - SQS and EventBridge to Pub/Sub plus Cloud Tasks where needed
+    - CloudWatch and X-Ray to Cloud Monitoring, Cloud Logging, and Cloud Trace
+    - SES to SendGrid or another supported email provider
+  migration_diagram: |
+    Customers ----------> Customer Web App --------\
+                                                   \
+    Organizers/Admins --> Admin Dashboard ----------> Cloud CDN + Cloud Armor --> API Gateway --> Identity Platform
+                                                                                     |
+                                                                                     +--> Catalog Service ----> Cloud SQL
+                                                                                     |
+                                                                                     +--> Order Service ------> Cloud SQL
+                                                                                     |          |
+                                                                                     |          +--> Memorystore
+                                                                                     |          +--> Pub/Sub
+                                                                                     |
+                                                                                     +--> Inventory Service --> Cloud SQL
+                                                                                     |          |
+                                                                                     |          +--> Memorystore
+                                                                                     |
+                                                                                     +--> Payment Webhook ---> Cloud SQL
+                                                                                                |
+                                                                                                +--> Pub/Sub --> Worker Service --> Email Provider
+                                                                                                |
+                                                                                                +--> Cloud Storage
+
+kickoff_deliverables:
+  status: ready_for_first_submission
+  includes:
+    - software idea
+    - target users
+    - role model
+    - initial distributed architecture
+    - cloud provider choice
+    - build vs managed rationale
+    - security, IaC, scaling, monitoring, pricing, and migration outline
